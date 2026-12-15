@@ -1,98 +1,52 @@
-# 개인 웹페이지 v2 — 사용 및 배포 안내
+# Kyunghun Nam 개인 연구 웹사이트
 
-원본의 연구 소개와 FOAM 중심 단일 페이지를 유지하면서 화면 구성, 접근성, 오류 대응, 배포·검증 도구를 개선한 버전입니다. 웹사이트 자체에는 설치할 패키지나 빌드 과정이 없습니다. 개발 도구를 사용할 때만 Python 3.10 이상이 필요합니다.
+홈페이지의 연구 소개, FOAM, 프로필과 연락처를 유지하고 Notes에 영문 서베이 *Matrix-Aware Optimizers: A Survey*의 2026년 12월 15일 개정판을 반영했습니다. 웹 본문과 52쪽 PDF를 모두 제공합니다.
 
-## 제공 파일 구분
+## GitHub Pages에 게시하기
 
-**전체 소스 ZIP**에는 HTML/CSS/JavaScript, 원본 자산, 테스트, 로컬 서버, URL 수정 도구, 검증용 GitHub Actions, 문서가 들어 있습니다. 수정·유지보수할 때 사용합니다.
+1. 공개용 ZIP을 압축 해제합니다.
+2. 기존 게시 폴더에 압축을 푼 파일과 하위 폴더를 복사합니다. 게시 폴더 바로 아래에 `index.html`, `.nojekyll`, `notes.html`, `notes/`, `assets/`가 있어야 합니다.
+3. 기존 게시 브랜치에 변경 사항을 반영합니다. 사용자 지정 도메인을 사용한다면 기존 `CNAME` 파일을 보존합니다.
+4. 게시 후 홈페이지와 Notes에서 각각 본문과 PDF를 열어 봅니다. 화면의 개정일과 BibTeX 파일도 확인합니다.
 
-**배포 전용 ZIP**에는 웹사이트 공개에 필요한 22개 파일만 들어 있습니다. 압축 안의 `index.html`, `.nojekyll`, `assets/` 등이 배포 브랜치의 최상위에 놓이도록 압축을 풀어 사용합니다. 압축 파일 자체를 저장소에 올리거나, 한 단계 상위 폴더째 올리는 방식이 아닙니다. 테스트·문서·개발 도구는 이 ZIP에서 제외했습니다.
+소스에 설정된 기본 주소는 `https://namkyunghun.github.io/kyunghunnam.github.io/`입니다. 웹사이트는 별도 빌드 없이 동작합니다. 이 파일 묶음은 저장소나 공개 사이트를 자동으로 바꾸지 않습니다.
 
-## 로컬에서 보기
+## 전체 소스로 작업하기
 
-전체 소스 압축을 풀고 `index.html`이 있는 폴더에서 실행합니다.
+전체 소스 ZIP에는 공개 웹사이트와 함께 관리 도구 및 테스트가 들어 있습니다. 아래 명령은 Python 3.10 이상에서 `index.html`이 있는 폴더를 기준으로 실행합니다.
 
-```bash
+```sh
 python tools/serve.py
 ```
 
-브라우저 주소:
+[홈페이지](http://127.0.0.1:8000/), [Notes](http://127.0.0.1:8000/notes.html), [서베이 전문](http://127.0.0.1:8000/notes/matrix-aware-optimizers.html)을 열 수 있습니다. Ctrl+C로 종료합니다.
 
-```text
-http://127.0.0.1:8000/
-```
+| 수정 대상 | 파일 |
+| --- | --- |
+| 연구 소개, FOAM, 프로필, 서베이 소개 | `index.html` |
+| Notes 목록 | `notes.html` |
+| 웹 논문, 목차, 수식, 표, 부록, 참고문헌, 인용 정보 | `notes/matrix-aware-optimizers.html` |
+| 개정 PDF, BibTeX, 그래프 | `assets/notes/matrix-aware-optimizers/` |
+| 페이지 스타일과 기능 | `styles.css`, `notes.css`, `common.js` |
+| 공개 파일 목록 | `tools/site_utils.py` |
 
-원래 프로젝트 경로를 붙인 주소도 동작합니다. Ctrl+C로 종료합니다. 이 서버는 개발용이며 기본적으로 자신의 컴퓨터에서만 접속할 수 있습니다. HTML 파일을 직접 열어도 본문은 보이지만, 실제 배포 경로·404·클립보드 권한 검증을 대신하지는 못합니다.
+웹 논문과 PDF는 독립적인 파일입니다. 다음 개정에서도 두 파일을 함께 갱신하고 홈페이지와 목록의 날짜·쪽수, 검색용 메타데이터, 본문과 다운로드용 BibTeX, 사이트맵을 맞춰 주세요. 두 개의 PNG는 기존 링크를 위해 보존하고 실제 본문에는 SVG를 사용합니다. 원고 작성일은 10월 8일, 웹 게시일은 10월 9일, 개정일은 12월 15일입니다.
 
-## GitHub Pages에 반영하기
+## 검증하고 새 배포본 만들기
 
-먼저 현재 저장소를 백업하거나 변경 전 커밋을 남기세요. 배포 전용 ZIP의 내용을 실제 게시 브랜치 루트에 반영한 뒤, 저장소의 **Settings → Pages → Build and deployment → Deploy from a branch**에서 사용할 브랜치와 `/(root)`를 선택합니다. 이미 정상 배포 중인 저장소라면 설정을 불필요하게 바꾸지 말고 소스 변경만 반영하세요. 기존 커스텀 도메인의 `CNAME`이 있다면 보존합니다.
-
-원본 소스에 기재되어 있던 기준 주소를 그대로 유지했습니다.
-
-```text
-https://namkyunghun.github.io/kyunghunnam.github.io/
-```
-
-압축 파일명에서 추측한 주소가 아니라, **첨부 소스의 기존 canonical 설정**입니다. 현재 실제 게시 주소가 다르다면 아래 도구로 먼저 맞춰야 합니다. 이번 작업에서는 원격 저장소 수정, Pages 설정 변경, 공개 배포를 실행하지 않았습니다.
-
-GitHub 공식 게시 설정 안내:
-
-```text
-https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-```
-
-## 주소·저장소명이 바뀔 때
-
-예를 들어 개인 루트 주소로 옮길 경우:
-
-```bash
-python tools/set_site_url.py --url https://namkyunghun.github.io/
+```sh
 python tools/set_site_url.py --check
+python -m unittest discover -s tests -p 'test_site*.py' -v
+python tests/test_survey.py
 python tools/package_site.py
 ```
 
-마지막 명령은 `dist/site-publish.zip`을 만듭니다. 실제 커스텀 도메인을 사용할 경우 해당 HTTPS 주소를 넘기면 됩니다. canonical, OG/Twitter, JSON-LD, robots, sitemap, 기존 페이지 canonical, 404의 경로가 함께 갱신됩니다. `site.config.json`만 수동으로 수정하면 HTML까지 갱신되지 않으므로 위 명령을 사용하세요.
+마지막 명령은 공개 파일 30개가 들어 있는 `dist/site-publish.zip`을 생성합니다. 기존 `CNAME`이 있으면 그 파일도 포함됩니다. 개정 PDF를 교체할 때는 파일을 확인한 뒤 `tests/test_survey.py`의 SHA-256 값과 판본 관련 기준을 갱신합니다.
 
-이 도구가 GitHub 저장소명, DNS, HTTPS, Pages 설정, `CNAME`을 자동 변경하지는 않습니다.
+기본 주소가 달라질 때만 아래 예시 주소를 실제 게시 주소로 바꾸어 실행합니다. 이어서 위의 검증과 패키징을 다시 진행합니다.
 
-## 주로 수정할 곳
-
-| 수정 목적 | 파일 |
-| --- | --- |
-| 연구 소개·논문·연락처·프로필 | `index.html` |
-| 색상·글꼴·간격·반응형·인쇄 | `styles.css` |
-| 테마·모바일 메뉴·BibTeX 복사 | `common.js` |
-| 논문 PDF | `assets/papers/FOAM_ICML2026.pdf` |
-| BibTeX 다운로드 | `assets/papers/foam.bib` |
-| 배포 주소 변경 | `tools/set_site_url.py` 명령 |
-| 공개 파일 추가 | `tools/site_utils.py`의 허용 목록 |
-
-새 논문을 추가하면 화면과 JSON-LD를 함께 수정합니다. BibTeX는 화면에 표시되는 내용과 다운로드 파일을 동일하게 유지합니다. 원본 자산을 의도적으로 교체할 때만 `tests/asset-baseline.json`의 SHA-256 기준도 검토 후 갱신합니다.
-
-## 검증 명령
-
-추가 패키지 없이 실행되는 정적·HTTP 테스트:
-
-```bash
-python -m unittest discover -s tests -p 'test_site*.py' -v
-python tools/set_site_url.py --check
+```sh
+python tools/set_site_url.py --url https://example.org/research/
 ```
 
-Node가 설치되어 있다면 JavaScript 문법도 검사할 수 있습니다.
-
-```bash
-node --check common.js
-```
-
-브라우저 회귀 테스트를 실행할 때만 개발 의존성을 설치합니다.
-
-```bash
-python -m pip install -r requirements-dev.txt
-python -m playwright install chromium
-python tests/test_browser.py
-```
-
-테스트 기본 모드는 로컬 HTTP 서버에 실제 Chromium으로 접속하는 방식입니다. 동봉된 CI도 이 모드를 사용하도록 구성했습니다. **CI를 원격에서 실행해 확인한 것은 아닙니다.** `validate.yml`은 검증 전용이며 자동 배포 기능이 없습니다. 별도의 브랜치 기반 게시를 자동 차단하는 설정도 아닙니다.
-
-이번 작업 환경은 브라우저의 URL 접속이 정책상 차단되어, 실제 HTML/CSS/JS를 메모리 문서에 넣어 28개 브라우저 테스트를 실행하고 HTTP 전달은 별도 서버 테스트로 확인했습니다. 정적·HTTP 테스트 41개와 합쳐 69개가 통과했습니다. 이는 실서비스 종단간 검증, 다른 브라우저 검증, 실제 OS 클립보드 권한 검증이나 접근성 인증을 의미하지 않습니다. 상세 내역은 `AUDIT.md`에 있습니다.
+이 명령은 사이트 내부의 절대 주소와 인용 정보를 수정합니다. DNS 및 GitHub Pages 설정은 별도로 관리합니다. 선택 사항인 브라우저 테스트의 실행법은 [영문 안내](README.md)에 있습니다. `AUDIT.md`와 `docs/validation/`은 9월 버전의 이전 작업 기록입니다.

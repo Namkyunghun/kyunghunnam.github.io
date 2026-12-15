@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, urljoin
 
 ROOT = Path(__file__).resolve().parents[1]
+PAGES = (*ROOT.glob('*.html'), *(ROOT/'notes').glob('*.html'))
 
 class Inventory(HTMLParser):
     def __init__(self, text):
@@ -29,7 +30,7 @@ class IntegrityTests(unittest.TestCase):
             self.assertIn(section.get('aria-labelledby'), ids)
 
     def test_ids_are_unique_and_aria_targets_exist(self):
-        for path in ROOT.glob('*.html'):
+        for path in PAGES:
             with self.subTest(path=path.name):
                 doc=Inventory(path.read_text())
                 ids=[a['id'] for _,a in doc.tags if 'id' in a]
@@ -40,7 +41,7 @@ class IntegrityTests(unittest.TestCase):
                             self.assertIn(target, ids)
 
     def test_no_remote_runtime_dependencies(self):
-        for path in ROOT.glob('*.html'):
+        for path in PAGES:
             for tag,attrs in Inventory(path.read_text()).tags:
                 if tag in ('script','img'):
                     self.assertFalse(urlsplit(attrs.get('src','')).netloc)
@@ -59,13 +60,14 @@ class IntegrityTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),digest)
 
     def test_scripting_controls_start_hidden(self):
-        doc=Inventory((ROOT/'index.html').read_text())
-        for _,attrs in doc.tags:
-            if any(key in attrs for key in ('data-theme-toggle','data-nav-toggle','data-copy-bibtex','data-theme-reset')):
-                self.assertIn('hidden',attrs)
+        for path in PAGES:
+            with self.subTest(path=path.name):
+                for _,attrs in Inventory(path.read_text()).tags:
+                    if any(key in attrs for key in ('data-theme-toggle','data-nav-toggle','data-copy-bibtex','data-theme-reset')):
+                        self.assertIn('hidden',attrs)
 
     def test_external_links_announce_new_context(self):
-        for path in ROOT.glob('*.html'):
+        for path in PAGES:
             for tag,attrs in Inventory(path.read_text()).tags:
                 if tag=='a' and attrs.get('target')=='_blank':
                     self.assertIn('noopener',attrs.get('rel',''))

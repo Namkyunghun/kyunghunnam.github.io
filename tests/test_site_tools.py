@@ -24,11 +24,19 @@ class ToolTests(unittest.TestCase):
 
     def test_url_change_synchronizes_and_passes_checks(self):
         tool=importlib.import_module('set_site_url')
+        old=tool.configured_url(self.root)
         tool.update_site_url(self.root,'https://example.org/lab/')
         self.assertEqual(tool.check_site_url(self.root),[])
         self.assertIn('href="/lab/styles.css"',(self.root/'404.html').read_text())
         self.assertNotIn('https://namkyunghun.github.io/kyunghunnam.github.io/',(self.root/'index.html').read_text())
         self.assertIn('https://github.com/namkyunghun',(self.root/'index.html').read_text())
+        article=(self.root/'notes/matrix-aware-optimizers.html').read_text()
+        citation=(self.root/'assets/notes/matrix-aware-optimizers/matrix-aware-optimizers.bib').read_text().strip()
+        self.assertIn('https://example.org/lab/notes/matrix-aware-optimizers.html',citation)
+        self.assertIn(citation,article)
+        self.assertIn('https://example.org/lab/assets/notes/matrix-aware-optimizers/matrix-aware-optimizers.pdf',article)
+        self.assertNotIn(old,article.replace('https://example.org/lab/',''))
+        self.assertEqual(tool.update_site_url(self.root,'https://example.org/lab/'),[])
 
     def test_root_domain_migration_uses_root_base(self):
         tool=importlib.import_module('set_site_url')
@@ -50,9 +58,16 @@ class ToolTests(unittest.TestCase):
         p=self.root/'robots.txt';p.write_text('User-agent: *\nAllow: /\n')
         self.assertTrue(tool.check_site_url(self.root))
 
+    def test_configuration_checker_detects_outdated_survey_citation(self):
+        tool=importlib.import_module('set_site_url')
+        p=self.root/'assets/notes/matrix-aware-optimizers/matrix-aware-optimizers.bib'
+        p.write_text(p.read_text().replace(tool.configured_url(self.root),'https://stale.invalid/'))
+        self.assertTrue(tool.check_site_url(self.root))
+
     def test_publish_zip_has_no_source_or_private_material(self):
         tool=importlib.import_module('package_site')
         (self.root/'.env').write_text('DO_NOT_PUBLISH=secret')
+        (self.root/'assets/notes/matrix-aware-optimizers/private.tex').write_text('private copy')
         output=Path(self.temp.name)/'publish.zip'
         tool.package_site(self.root,output)
         with zipfile.ZipFile(output) as z:
@@ -60,6 +75,15 @@ class ToolTests(unittest.TestCase):
             self.assertIn('index.html',names)
             self.assertIn('.nojekyll',names)
             self.assertIn('assets/papers/FOAM_ICML2026.pdf',names)
+            self.assertIn('notes.html',names)
+            self.assertIn('notes.css',names)
+            self.assertIn('notes/matrix-aware-optimizers.html',names)
+            for item in ('matrix-aware-optimizers.pdf','matrix-aware-optimizers.bib',
+                         'damped_inverse_power.svg','finite_spectral_map.svg',
+                         'damped_inverse_power.png','finite_spectral_map.png'):
+                path='assets/notes/matrix-aware-optimizers/'+item
+                self.assertEqual(z.read(path),(self.root/path).read_bytes())
+            self.assertNotIn('assets/notes/matrix-aware-optimizers/private.tex',names)
             for forbidden in ('README.md','site.config.json','.env','tests/test_site.py','tools/serve.py'):
                 self.assertNotIn(forbidden,names)
 
@@ -113,6 +137,11 @@ class HTTPTests(unittest.TestCase):
     def test_download_content_types(self):
         for path,mime in (('assets/papers/FOAM_ICML2026.pdf','application/pdf'),
                           ('assets/papers/foam.bib','application/x-bibtex'),
+                          ('notes/matrix-aware-optimizers.html','text/html'),
+                          ('notes.css','text/css'),
+                          ('assets/notes/matrix-aware-optimizers/matrix-aware-optimizers.pdf','application/pdf'),
+                          ('assets/notes/matrix-aware-optimizers/matrix-aware-optimizers.bib','application/x-bibtex'),
+                          ('assets/notes/matrix-aware-optimizers/finite_spectral_map.svg','image/svg+xml'),
                           ('site.webmanifest','application/manifest+json')):
             self.assertIn(mime,self.request('/'+path)[1]['Content-Type'])
 

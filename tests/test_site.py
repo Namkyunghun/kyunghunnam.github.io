@@ -116,11 +116,13 @@ class SiteContentTests(unittest.TestCase):
             self.doc.text,
         )
 
-    def test_navigation_targets_single_page_sections(self) -> None:
+    def test_navigation_targets_homepage_sections_and_notes(self) -> None:
         hrefs = self.doc.attr_values("a", "href")
         for target in ("#research", "#foam", "#questions", "#about"):
             self.assertIn(target, hrefs)
-        for legacy in ("research.html", "publications.html", "notes.html", "contact.html"):
+        self.assertIn("notes.html", hrefs)
+        self.assertIn("notes/matrix-aware-optimizers.html", hrefs)
+        for legacy in ("research.html", "publications.html", "contact.html"):
             self.assertNotIn(legacy, hrefs)
         ids = set(self.doc.attr_values("section", "id")) | set(self.doc.attr_values("main", "id"))
         self.assertTrue({"research", "foam", "questions", "about"}.issubset(ids))
@@ -269,7 +271,6 @@ class SiteMetadataTests(unittest.TestCase):
         expected = {
             "research.html": "index.html#research",
             "publications.html": "index.html#foam",
-            "notes.html": "index.html#questions",
             "contact.html": "index.html#about",
         }
         for filename, target in expected.items():
@@ -299,11 +300,22 @@ class SiteMetadataTests(unittest.TestCase):
                 self.assertIn("location.replace", source)
                 self.assertLess(len(source), 3500)
 
-    def test_sitemap_contains_only_the_homepage(self) -> None:
+    def test_notes_have_independent_canonical_pages(self) -> None:
+        for filename in ("notes.html", "notes/matrix-aware-optimizers.html"):
+            with self.subTest(filename=filename):
+                doc = load_html(filename)
+                self.assertIn("index", (doc.meta(name="robots") or "").split(","))
+                self.assertFalse(any(a.get("http-equiv", "").lower() == "refresh" for a in doc.attrs("meta")))
+                self.assertEqual([a.get("href") for a in doc.attrs("link") if a.get("rel") == "canonical"],
+                                 [BASE_URL + filename])
+                self.assertEqual(doc.meta(property_name="og:url"), BASE_URL + filename)
+        self.assertIn("notes/matrix-aware-optimizers.html", load_html("notes.html").attr_values("a", "href"))
+
+    def test_sitemap_contains_all_and_only_indexable_pages(self) -> None:
         tree = ET.parse(ROOT / "sitemap.xml")
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [node.text for node in tree.findall("sm:url/sm:loc", ns)]
-        self.assertEqual(locs, [BASE_URL])
+        self.assertCountEqual(locs, [BASE_URL, BASE_URL + "notes.html", BASE_URL + "notes/matrix-aware-optimizers.html"])
 
     def test_robots_and_manifest_match_current_deployment(self) -> None:
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
@@ -319,11 +331,13 @@ class SiteMetadataTests(unittest.TestCase):
         self.assertIn(urlsplit(BASE_URL).path + "index.html", doc.attr_values("a", "href"))
         self.assertIn("Matrix-Aware Optimization", doc.text)
 
-    def test_documentation_describes_single_page_deployment_and_validation(self) -> None:
+    def test_documentation_describes_notes_deployment_and_validation(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         audit = (ROOT / "AUDIT.md").read_text(encoding="utf-8")
-        self.assertIn("single-page", readme.lower())
-        self.assertIn("python tests/test_site.py", readme)
+        self.assertIn("notes.html", readme)
+        self.assertIn("tools/package_site.py", readme)
+        self.assertIn("tools/set_site_url.py --check", readme)
+        self.assertRegex(readme, r"python3? (tests/test_site\.py|-m unittest discover -s tests)")
         self.assertIn("FOAM is the only publication", audit)
 
 

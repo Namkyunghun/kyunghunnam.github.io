@@ -6,9 +6,13 @@ import re
 from urllib.parse import urlsplit,urlunsplit
 
 ROOT=Path(__file__).resolve().parents[1]
+SURVEY_PAGE='notes/matrix-aware-optimizers.html'
+SURVEY_DIR='assets/notes/matrix-aware-optimizers'
+SURVEY_PDF=f'{SURVEY_DIR}/matrix-aware-optimizers.pdf'
+SURVEY_BIB=f'{SURVEY_DIR}/matrix-aware-optimizers.bib'
 PUBLIC_TOP_LEVEL=(
     'index.html','404.html','research.html','publications.html','notes.html','contact.html',
-    'styles.css','common.js','robots.txt','sitemap.xml','site.webmanifest',
+    'styles.css','notes.css','common.js','robots.txt','sitemap.xml','site.webmanifest',
     'favicon.svg','og-card.svg','.nojekyll',
 )
 # Explicit list, not a directory glob: unrelated later uploads are not published.
@@ -16,6 +20,10 @@ PUBLIC_ASSETS=(
     'assets/favicon.svg','assets/favicon-192.png','assets/favicon-512.png',
     'assets/apple-touch-icon.png','assets/og-card.svg','assets/og-card.png',
     'assets/papers/FOAM_ICML2026.pdf','assets/papers/foam.bib',
+    SURVEY_PAGE, SURVEY_PDF, SURVEY_BIB,
+    f'{SURVEY_DIR}/damped_inverse_power.svg', f'{SURVEY_DIR}/finite_spectral_map.svg',
+    # Keep the URLs of figures linked from earlier editions working.
+    f'{SURVEY_DIR}/damped_inverse_power.png', f'{SURVEY_DIR}/finite_spectral_map.png',
 )
 
 def normalize_url(value: str) -> str:

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Synchronize canonical/OG/JSON-LD/robots/sitemap/404 URLs. No build needed."""
+"""Synchronize the home page, notes, citations, metadata, sitemap and 404 URLs."""
 from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
-from site_utils import ROOT,configured_url,normalize_url
+from site_utils import ROOT, SURVEY_PAGE, SURVEY_BIB, SURVEY_PDF, configured_url, normalize_url
 
-FILES=('index.html','404.html','research.html','publications.html','notes.html','contact.html','robots.txt','sitemap.xml')
+FILES=('index.html','404.html','research.html','publications.html','notes.html','contact.html',
+       SURVEY_PAGE,SURVEY_BIB,'robots.txt','sitemap.xml')
 
 def check_site_url(root: Path=ROOT) -> list[str]:
     base=configured_url(root)
@@ -23,15 +24,33 @@ def check_site_url(root: Path=ROOT) -> list[str]:
         ],
         '404.html':[f'href="{urlsplit(base).path}styles.css"', f'src="{urlsplit(base).path}common.js"', f'href="{urlsplit(base).path}index.html"'],
         'robots.txt':[f'Sitemap: {base}sitemap.xml'],
-        'sitemap.xml':[f'<loc>{base}</loc>'],
+        'sitemap.xml':[f'<loc>{base}{name}</loc>' for name in ('','notes.html',SURVEY_PAGE)],
     }
-    for name,fragment in [('research','research'),('publications','foam'),('notes','questions'),('contact','about')]:
+    for name,fragment in [('research','research'),('publications','foam'),('contact','about')]:
         expected[name+'.html']=[f'<link rel="canonical" href="{base}#{fragment}">']
+    for name in ('notes.html',SURVEY_PAGE):
+        expected[name]=[
+            f'<link rel="canonical" href="{base}{name}">',
+            f'<meta property="og:url" content="{base}{name}">',
+            f'<meta property="og:image" content="{base}assets/og-card.png">',
+            f'<meta name="twitter:image" content="{base}assets/og-card.png">',
+        ]
+    expected[SURVEY_PAGE].append(f'<meta name="citation_pdf_url" content="{base}{SURVEY_PDF}">')
     issues=[]
     for name,needles in expected.items():
         text=(root/name).read_text(encoding='utf-8')
         for needle in needles:
             if needle not in text: issues.append(f'{name}: missing expected value {needle}')
+    article=(root/SURVEY_PAGE).read_text(encoding='utf-8')
+    metadata=re.search(r'<script type="application/ld\+json">(.*?)</script>',article,re.S)
+    data=json.loads(metadata[1]) if metadata else {}
+    if data.get('url')!=base+SURVEY_PAGE or data.get('encoding',{}).get('contentUrl')!=base+SURVEY_PDF:
+        issues.append(f'{SURVEY_PAGE}: inconsistent article or PDF URL in JSON-LD')
+    citation=(root/SURVEY_BIB).read_text(encoding='utf-8').strip()
+    if not re.search(r'\burl\s*=\s*\{'+re.escape(base+SURVEY_PAGE)+r'\}',citation,re.I):
+        issues.append(f'{SURVEY_BIB}: inconsistent article URL')
+    if citation not in article:
+        issues.append(f'{SURVEY_PAGE}: inline BibTeX differs from the download')
     return issues
 
 def update_site_url(root: Path,new_url: str) -> list[str]:
@@ -55,7 +74,7 @@ def update_site_url(root: Path,new_url: str) -> list[str]:
             temporary=path.with_name(path.name+'.tmp')
             temporary.write_text(text,encoding='utf-8')
             temporary.replace(path)
-            changed.append(path.name)
+            changed.append(path.relative_to(root).as_posix())
     return changed
 
 def main() -> int:

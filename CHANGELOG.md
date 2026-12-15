@@ -1,5 +1,13 @@
 # Changelog
 
+## Survey revision · 15 December 2026
+
+- Updated the homepage and Notes with the 52-page revised survey and an illustration of Muon's finite singular response.
+- Rebuilt the complete article from the revised manuscript with native MathML, 83 numbered equations, 67 references, 11 numbered tables, the stationary-loss comparison, two SVG figures and four appendices.
+- Preserved the original article and PDF URLs and previous fragment identifiers. Updated inline and downloadable BibTeX, dates and metadata.
+- Added mobile shortcuts and wide-screen section links. The article stays readable without scripts.
+- Included the Notes pages and assets in the preview, URL migration tool and public archive. Added survey checks in tests/test_survey.py.
+
 ## v2 — 2026-09-07
 
 ### Improved
